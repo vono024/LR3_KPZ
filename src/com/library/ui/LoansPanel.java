@@ -8,6 +8,7 @@ import com.library.model.Loan;
 import com.library.model.Reader;
 import com.library.util.AlertUtil;
 import com.library.util.DateUtil;
+import com.library.util.DatePickerDialog;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -58,6 +59,16 @@ public class LoansPanel extends JPanel {
         searchBtn.setFont(new Font("Segoe UI", Font.BOLD, 16));
         searchBtn.addActionListener(e -> handleSearch());
         searchPanel.add(searchBtn);
+
+        JLabel filterLabel = new JLabel("Фільтр:");
+        filterLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        searchPanel.add(filterLabel);
+
+        JComboBox<String> filterCombo = new JComboBox<>(new String[]{"Всі", "Активні", "Повернуті", "Прострочені"});
+        filterCombo.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        filterCombo.setPreferredSize(new Dimension(150, 35));
+        filterCombo.addActionListener(e -> handleFilter((String) filterCombo.getSelectedItem()));
+        searchPanel.add(filterCombo);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         JButton addBtn = new JButton("Нова видача");
@@ -195,8 +206,19 @@ public class LoansPanel extends JPanel {
         JComboBox<Reader> readerCombo = new JComboBox<>(activeReaders.toArray(new Reader[0]));
         readerCombo.setFont(new Font("Segoe UI", Font.PLAIN, 16));
 
-        JTextField dueDateField = new JTextField(DateUtil.format(DateUtil.getDefaultDueDate()), 30);
-        dueDateField.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        JButton dueDateButton = new JButton(DateUtil.format(DateUtil.getDefaultDueDate()));
+        dueDateButton.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        dueDateButton.setPreferredSize(new Dimension(200, 30));
+
+        final LocalDate[] selectedDueDate = {DateUtil.getDefaultDueDate()};
+
+        dueDateButton.addActionListener(e -> {
+            LocalDate picked = DatePickerDialog.showDatePicker(this, selectedDueDate[0]);
+            if (picked != null) {
+                selectedDueDate[0] = picked;
+                dueDateButton.setText(DateUtil.format(picked));
+            }
+        });
 
         JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -213,10 +235,10 @@ public class LoansPanel extends JPanel {
         panel.add(l2);
         panel.add(readerCombo);
 
-        JLabel l3 = new JLabel("Термін повернення (dd.MM.yyyy):");
+        JLabel l3 = new JLabel("Термін повернення:");
         l3.setFont(labelFont);
         panel.add(l3);
-        panel.add(dueDateField);
+        panel.add(dueDateButton);
 
         int option = JOptionPane.showConfirmDialog(this, panel, "Нова видача",
                 JOptionPane.OK_CANCEL_OPTION,
@@ -224,7 +246,7 @@ public class LoansPanel extends JPanel {
         if (option == JOptionPane.OK_OPTION) {
             Book selectedBook = (Book) bookCombo.getSelectedItem();
             Reader selectedReader = (Reader) readerCombo.getSelectedItem();
-            LocalDate dueDate = DateUtil.parse(dueDateField.getText().trim());
+            LocalDate dueDate = selectedDueDate[0];
 
             if (selectedBook == null || selectedReader == null) {
                 AlertUtil.showWarning("Оберіть книгу та читача!");
@@ -304,5 +326,38 @@ public class LoansPanel extends JPanel {
     public void refreshData() {
         searchField.setText("");
         loadData();
+    }
+
+    private void handleFilter(String filterType) {
+        tableModel.setRowCount(0);
+        List<Loan> loans;
+
+        switch (filterType) {
+            case "Активні":
+                loans = loanDAO.getActiveLoans();
+                break;
+            case "Прострочені":
+                loans = loanDAO.getOverdueLoans();
+                break;
+            case "Повернуті":
+                loans = loanDAO.getAllLoans();
+                loans.removeIf(loan -> loan.getStatus() != Loan.LoanStatus.RETURNED);
+                break;
+            default:
+                loans = loanDAO.getAllLoans();
+        }
+
+        for (Loan loan : loans) {
+            Object[] row = {
+                    loan.getIdLoan(),
+                    loan.getBookTitle(),
+                    loan.getReaderName(),
+                    loan.getLoanDate(),
+                    loan.getDueDate(),
+                    loan.getReturnDate() != null ? loan.getReturnDate() : "",
+                    translateStatus(loan.getStatus().getValue())
+            };
+            tableModel.addRow(row);
+        }
     }
 }

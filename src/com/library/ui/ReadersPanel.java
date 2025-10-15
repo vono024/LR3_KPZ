@@ -8,6 +8,7 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ReadersPanel extends JPanel {
@@ -48,6 +49,16 @@ public class ReadersPanel extends JPanel {
         searchBtn.setFont(new Font("Segoe UI", Font.BOLD, 16));
         searchBtn.addActionListener(e -> handleSearch());
         searchPanel.add(searchBtn);
+
+        JLabel sortLabel = new JLabel("Сортувати:");
+        sortLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        searchPanel.add(sortLabel);
+
+        JComboBox<String> sortCombo = new JComboBox<>(new String[]{"За прізвищем", "За датою реєстрації"});
+        sortCombo.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        sortCombo.setPreferredSize(new Dimension(180, 35));
+        sortCombo.addActionListener(e -> handleSort((String) sortCombo.getSelectedItem()));
+        searchPanel.add(sortCombo);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         JButton addBtn = new JButton("Додати");
@@ -367,5 +378,37 @@ public class ReadersPanel extends JPanel {
     public void refreshData() {
         searchField.setText("");
         loadData();
+    }
+
+    private void handleSort(String sortType) {
+        List<Reader> readers = readerDAO.getAllReaders();
+
+        switch (sortType) {
+            case "За прізвищем":
+                readers.sort((r1, r2) -> r1.getLastName().compareToIgnoreCase(r2.getLastName()));
+                break;
+            case "За датою реєстрації":
+                readers.sort((r1, r2) -> {
+                    if (r1.getRegistrationDate() == null) return 1;
+                    if (r2.getRegistrationDate() == null) return -1;
+                    return r2.getRegistrationDate().compareTo(r1.getRegistrationDate());
+                });
+                break;
+        }
+
+        tableModel.setRowCount(0);
+        for (Reader reader : readers) {
+            Object[] row = {
+                    reader.getIdReader(),
+                    reader.getLastName(),
+                    reader.getFirstName(),
+                    reader.getMiddleName(),
+                    reader.getPhone(),
+                    reader.getEmail(),
+                    reader.getAddress(),
+                    reader.isActive() ? "Так" : "Ні"
+            };
+            tableModel.addRow(row);
+        }
     }
 }

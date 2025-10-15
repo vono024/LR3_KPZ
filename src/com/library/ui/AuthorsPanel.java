@@ -153,7 +153,7 @@ public class AuthorsPanel extends JPanel {
         JTextField nameField = new JTextField(30);
         JTextField yearField = new JTextField(30);
         JTextField countryField = new JTextField(30);
-        JTextArea bioArea = new JTextArea(5, 30);
+        JTextArea bioArea = new JTextArea(3, 25);
         bioArea.setLineWrap(true);
         bioArea.setWrapStyleWord(true);
         JScrollPane bioScroll = new JScrollPane(bioArea);
@@ -164,7 +164,7 @@ public class AuthorsPanel extends JPanel {
         countryField.setFont(fieldFont);
         bioArea.setFont(fieldFont);
 
-        JPanel panel = new JPanel(new GridLayout(4, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(4, 2, 5, 5));
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         Font labelFont = new Font("Segoe UI", Font.BOLD, 16);

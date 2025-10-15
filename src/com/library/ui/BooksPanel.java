@@ -7,6 +7,7 @@ import com.library.util.AlertUtil;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class BooksPanel extends JPanel {
@@ -47,6 +48,16 @@ public class BooksPanel extends JPanel {
         searchBtn.setFont(new Font("Segoe UI", Font.BOLD, 16));
         searchBtn.addActionListener(e -> handleSearch());
         searchPanel.add(searchBtn);
+
+        JLabel sortLabel = new JLabel("Сортувати:");
+        sortLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        searchPanel.add(sortLabel);
+
+        JComboBox<String> sortCombo = new JComboBox<>(new String[]{"За назвою", "За автором", "За роком"});
+        sortCombo.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        sortCombo.setPreferredSize(new Dimension(150, 35));
+        sortCombo.addActionListener(e -> handleSort((String) sortCombo.getSelectedItem()));
+        searchPanel.add(sortCombo);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         JButton addBtn = new JButton("Додати");
@@ -401,5 +412,43 @@ public class BooksPanel extends JPanel {
     public void refreshData() {
         searchField.setText("");
         loadData();
+    }
+
+    private void handleSort(String sortType) {
+        List<Book> books = bookDAO.getAllBooks();
+
+        switch (sortType) {
+            case "За назвою":
+                books.sort((b1, b2) -> b1.getTitle().compareToIgnoreCase(b2.getTitle()));
+                break;
+            case "За автором":
+                books.sort((b1, b2) -> b1.getAuthor().compareToIgnoreCase(b2.getAuthor()));
+                break;
+            case "За роком":
+                books.sort((b1, b2) -> {
+                    Integer y1 = b1.getYearPublished();
+                    Integer y2 = b2.getYearPublished();
+                    if (y1 == null) return 1;
+                    if (y2 == null) return -1;
+                    return y2.compareTo(y1);
+                });
+                break;
+        }
+
+        tableModel.setRowCount(0);
+        for (Book book : books) {
+            Object[] row = {
+                    book.getIdBook(),
+                    book.getTitle(),
+                    book.getAuthor(),
+                    book.getIsbn(),
+                    book.getPublisher(),
+                    book.getYearPublished(),
+                    book.getGenre(),
+                    book.getTotalCopies(),
+                    book.getAvailableCopies()
+            };
+            tableModel.addRow(row);
+        }
     }
 }
